@@ -1,4 +1,6 @@
 import { useId } from "react";
+import { ALL_ITEMS } from "../data/items";
+import { ItemSvg } from "./ItemAssets";
 
 export const CHARACTERS = [
   { id: 1, name: "파란 방울", color: "blue" as const, accessory: "sprout" as const, rarity: "common", is_default: true, emoji: "💧" },
@@ -10,29 +12,29 @@ export const CHARACTERS = [
 ];
 
 export const OUTFIT_OFFSETS: Record<string, { dx?: number; dy?: number }> = {
-  raincoat: { dy: 7.0 },
-  overalls: { dy: 6.0 },
-  star_cape: { dy: 6.0 },
-  explorer_vest: { dy: 6.0 },
-  strawberry_apron: { dy: 8.4 },
-  rainbow_shirt: { dy: 6.0 },
-  pajama: { dy: 7.0 },
-  royal_cape: { dy: 6.4 },
-  sportswear: { dy: 6.0 },
-  cloud_hoodie: { dy: 6.4 },
+  raincoat: { dy: 9.5 },
+  overalls: { dy: 8.5 },
+  star_cape: { dy: 9.0 },
+  explorer_vest: { dy: 8.5 },
+  strawberry_apron: { dy: 10.5 },
+  rainbow_shirt: { dy: 8.5 },
+  pajama: { dy: 9.5 },
+  royal_cape: { dy: 9.4 },
+  sportswear: { dy: 8.5 },
+  cloud_hoodie: { dy: 9.4 },
 };
 
 export const HAT_OFFSETS: Record<string, { dx?: number; dy?: number }> = {
-  sprout_cap: { dy: 13.0 },
-  flower_hat: { dy: 13.5 },
-  chick_hat: { dy: 13.0 },
-  wizard_hat: { dy: 12.0 },
-  explorer_hat: { dy: 13.0 },
-  crown: { dy: 11.5 },
-  cloud_hat: { dy: 14.0 },
-  frog_hat: { dy: 13.0 },
-  santa_hat: { dy: 13.0 },
-  star_headband: { dy: 10.0 },
+  sprout_cap: { dy: 24.5 },
+  flower_hat: { dy: 24.5 },
+  chick_hat: { dy: 24.0 },
+  wizard_hat: { dy: 21.0 },
+  explorer_hat: { dy: 24.0 },
+  crown: { dy: 21.5 },
+  cloud_hat: { dy: 25.5 },
+  frog_hat: { dy: 24.0 },
+  santa_hat: { dy: 24.0 },
+  star_headband: { dy: 18.0 },
 };
 
 export const ACCESSORY_OFFSETS: Record<string, { dx?: number; dy?: number }> = {
@@ -56,6 +58,205 @@ export const FACE_OFFSETS: Record<string, { dx?: number; dy?: number }> = {
   mask: { dy: 0 },
   sparkle_face: { dy: 0 },
 };
+
+export function getOutfitCoords(cssKey: string) {
+  // Default values to scale up and drop lower to display nicely within the droplet body boundaries
+  let x = -2;
+  let y = 31; // Pushed down by default so it stays under the mouth!
+  let w = 104; // Scaled larger to overflow bounds gracefully and be clipped by clipPath
+  let h = 104;
+
+  const k = cssKey.toLowerCase();
+  
+  // Custom fine tuning per item to fit the droplet shape nicely without covering the mouth
+  if (k.includes("cape") || k.includes("vest") || k.includes("jacket") || k.includes("apron") || k.includes("coat")) {
+    y = 33; // items with straps/collars, push lower
+  } else if (k.includes("hoodie") || k.includes("suit") || k.includes("shirt") || k.includes("tshirt") || k.includes("pajama")) {
+    y = 31;
+  } else if (k.includes("dress") || k.includes("skirt")) {
+    y = 32;
+  }
+
+  // Double check some specific items
+  if (k === "strawberry_apron" || k === "painter_apron") {
+    y = 34;
+  } else if (k === "royal_cape" || k === "star_cape" || k === "milky_way_cape" || k.includes("wizard_robe")) {
+    y = 29;
+  } else if (k === "yellow_raincoat") {
+    y = 29;
+  }
+
+  return { x, y, w, h };
+}
+
+export function getFaceItemStyle(cssKey: string): { top: string; width: string; transformExtra?: string } {
+  // Default values
+  let top = "24%";
+  let width = "58%";
+  let transformExtra = "";
+
+  const k = cssKey.toLowerCase();
+
+  // 1. Eye accessories (glasses, sunglasses, goggles, masks, eyepatch, monocle)
+  const isEyeAccessory = 
+    k.includes("glasses") || 
+    k.includes("sunglasses") || 
+    k.includes("goggles") || 
+    k.includes("eyepatch") || 
+    k.includes("monocle") || 
+    k.includes("mask");
+
+  // 2. Cheek & Blush, Face paint, freckles, cheek stickers
+  const isBlush = k.includes("blush");
+  const isFacePainting = k.includes("painting");
+  
+  // Stickers / Freckles on cheeks (Heart, Star, Lily, Little bandage, Freckles)
+  const isStickerOrFreckles = 
+    k.includes("freckles") || 
+    k.includes("sticker") || 
+    k.includes("doodle") ||
+    k === "color_pencil_doodle" ||
+    k === "little_bandage";
+
+  // 3. Mouth accessories (smiles, mustache, whiskers, teeth, bandage)
+  const isMouthAccessory = 
+    k.includes("teeth") || 
+    k.includes("lips") || 
+    k.includes("mustache") || 
+    k.includes("whiskers") || 
+    k.includes("mouth");
+
+  if (isEyeAccessory) {
+    // Eye center = 53%. top + width/2 = 53%
+    width = "58%";
+    top = "24%"; // 24% + 29% = 53%
+    
+    if (k.includes("monocle") || k.includes("eyepatch")) {
+      width = "54%";
+      top = "26%"; // 26% + 27% = 53%
+    } else if (k === "moonlight_knight_mask" || k === "milky_way_aurora_mask") {
+      width = "62%";
+      top = "22%"; // 22% + 31% = 53%
+    }
+  } else if (isBlush) {
+    // Cheek blush is at Y=65 (59% height), flanking the mouth
+    width = "66%";
+    top = "26%"; // 26% + 33% = 59% (perfectly on cheeks)
+  } else if (isFacePainting) {
+    // Face painting is between eyes and mouth (around 58% height)
+    width = "66%";
+    top = "25%"; // 25% + 33% = 58%
+  } else if (isStickerOrFreckles) {
+    // Sticker & Freckles: "Slightly below the eyes" (target center 57% height)
+    width = "54%";
+    top = "30%"; // 30% + 27% = 57%
+  } else if (isMouthAccessory) {
+    // Whiskers start at cheeks/mouth transition (center 59% height)
+    if (k === "cat_whiskers") {
+      width = "72%";
+      top = "23%"; // 23% + 36% = 59%
+    } else if (k === "milk_mustache") {
+      // Sits immediately between nose/mouth (center 60% height)
+      width = "50%";
+      top = "35%"; // 35% + 25% = 60%
+    } else {
+      // Lips, teeth, smile stickers: directly on the mouth (62% height)
+      width = "46%";
+      top = "39%"; // 39% + 23% = 62%
+    }
+  }
+
+  // Golden face jewel is on the forehead (1:1 blueprint alignment)
+  if (k === "golden_droplet_face_jewel") {
+    width = "100%";
+    top = "0%";
+  }
+
+  // 1:1 blueprint aligned template items
+  if (k === "special_sanrio_cat_ears") {
+    width = "100%";
+    top = "0%";
+  }
+
+  return { top, width, transformExtra };
+}
+
+export function getHatStyle(cssKey: string): { top: string; width: string; transformExtra?: string } {
+  let top = "2%";
+  let width = "54%";
+  let transformExtra = "";
+
+  const k = cssKey.toLowerCase();
+
+  // Crowns (make them small, dainty, and cute!)
+  if (k.includes("crown") || k === "little_crown") {
+    top = "4%";
+    width = "38%";
+  }
+  // Hairpins and small bows (should be small and sit on the side/top)
+  else if (k.includes("hairpin") || k.includes("pin") || k.includes("clip") || k.includes("ribbon_pin")) {
+    top = "9%";
+    width = "30%";
+    transformExtra = "rotate(10deg)"; // slightly tilted is cuter!
+  }
+  // Headbands
+  else if (
+    k.includes("headband") || 
+    k === "flower_coronal" || 
+    (k.includes("crown") && k.includes("flower")) ||
+    k === "special_sanrio_cat_ears" ||
+    k === "special_sanrio_puppy_ears"
+  ) {
+    top = "11%";
+    width = "50%";
+  }
+  // Halo (floating above the head)
+  else if (k.includes("halo")) {
+    top = "-10%";
+    width = "40%";
+  }
+  // Space helmet or heavy full helmets (needs to mask the head a bit)
+  else if (k === "space_helmet" || k.includes("helmet")) {
+    top = "-3%";
+    width = "60%";
+  }
+  // Wizard / Peak hats (tall, need to adjust size and top)
+  else if (k.includes("wizard") || k.includes("pointed_hat") || k.includes("magic_hat") || k === "chef_hat" || k.includes("tricorn")) {
+    top = "-1%";
+    width = "52%";
+  }
+  // Large animals / Hood hats
+  else if (k.includes("hood") || k.includes("bear_ears") || k.includes("fish_hat") || k.includes("book_hat")) {
+    top = "1%";
+    width = "56%";
+  }
+  // Standard caps / beanies / sleep hats
+  else if (k.includes("cap") || k.includes("hat") || k.includes("beanie")) {
+    top = "2%";
+    width = "50%";
+  }
+
+  // Individual overrides if needed
+  if (k === "green_sprout_hairpin") {
+    top = "7%";
+    width = "26%";
+  } else if (k === "apple_stem_hat" || k === "carrot_stem_hat" || k === "strawberry_stem_hat") {
+    top = "3%";
+    width = "46%";
+  } else if (k === "cloud_sleep_hat" || k === "moon_sleep_hat") {
+    top = "-1%";
+    width = "50%";
+  } else if (
+    k === "special_sanrio_bunny_hood" ||
+    k === "special_sanrio_mischief_ears" ||
+    k === "special_sanrio_pudding_hat"
+  ) {
+    top = "0%";
+    width = "100%";
+  }
+
+  return { top, width, transformExtra };
+}
 
 export interface CharacterBubbleProps {
   id?: string;
@@ -99,19 +300,30 @@ export default function CharacterBubble({
     if (Array.isArray(equippedItems)) {
       equippedItems.forEach(itemKey => {
         if (typeof itemKey === 'string') {
-          if (["raincoat", "overalls", "star_cape", "explorer_vest", "strawberry_apron", "rainbow_shirt", "pajama", "royal_cape", "sportswear", "cloud_hoodie"].includes(itemKey)) {
-            eqOutfit = itemKey;
-          } else if (["sprout_cap", "flower_hat", "chick_hat", "wizard_hat", "explorer_hat", "crown", "cloud_hat", "frog_hat", "santa_hat", "star_headband"].includes(itemKey)) {
-            eqHat = itemKey;
-          } else if (["sunglasses", "round_glasses", "heart_glasses", "blush", "bandage", "cat_whiskers", "star_sticker", "tear_sticker", "mask", "sparkle_face"].includes(itemKey)) {
-            eqFace = itemKey;
+          const found = ALL_ITEMS.find(i => i.css_key === itemKey || i.id === itemKey);
+          if (found) {
+            if (found.part === "outfit") {
+              eqOutfit = found.css_key;
+            } else if (found.part === "hat") {
+              eqHat = found.css_key;
+            } else if (found.part === "face") {
+              eqFace = found.css_key;
+            }
           }
         }
       });
     } else {
-      eqOutfit = equippedItems.outfit || "";
-      eqHat = equippedItems.hat || "";
-      eqFace = equippedItems.face || "";
+      const rawOutfit = equippedItems.outfit || "";
+      const rawHat = equippedItems.hat || "";
+      const rawFace = equippedItems.face || "";
+
+      const foundOutfit = ALL_ITEMS.find(i => i.css_key === rawOutfit || i.id === rawOutfit);
+      const foundHat = ALL_ITEMS.find(i => i.css_key === rawHat || i.id === rawHat);
+      const foundFace = ALL_ITEMS.find(i => i.css_key === rawFace || i.id === rawFace);
+
+      eqOutfit = foundOutfit ? foundOutfit.css_key : rawOutfit;
+      eqHat = foundHat ? foundHat.css_key : rawHat;
+      eqFace = foundFace ? foundFace.css_key : rawFace;
     }
   }
   
@@ -183,14 +395,18 @@ export default function CharacterBubble({
   return (
     <div id={customId} className="flex flex-col items-center justify-center select-none">
       <div 
-        className={`relative ${getSizeStyles()} ${mood === 'myTurn' || mood === 'bingoReady' ? 'droplet-pulse-glow rounded-full p-0.5' : ''} ${getRarityGlowClass()}`}
+        className={`avatar-wrapper relative ${getSizeStyles()} ${mood === 'myTurn' || mood === 'bingoReady' ? 'droplet-pulse-glow rounded-full p-0.5' : ''} ${getRarityGlowClass()} transform transition-all duration-300 ${animClass}`}
       >
         <svg 
           viewBox="0 0 100 110" 
-          className={`w-full h-full transform transition-all duration-300 ${animClass}`}
+          className="w-full h-full"
           xmlns="http://www.w3.org/2000/svg"
+          style={{ zIndex: 1, position: "relative" }}
         >
           <defs>
+            <clipPath id={`body-clip-${uniqId}`}>
+              <path d="M 50 18 C 70 42, 84 55, 84 72 A 34 34 0 0 1 16 72 C 16 55, 30 42, 50 18 Z" />
+            </clipPath>
             {dropletColor && (
               <linearGradient id={`grad-custom-${dropletColor.key}-${uniqId}`} x1="0%" y1="0%" x2="0%" y2="100%">
                 <stop offset="0%" stopColor={dropletColor.gradient_from || dropletColor.color_value}>
@@ -626,7 +842,7 @@ export default function CharacterBubble({
           {/* EQUIPPED DECORATIONS LAYER (Always on top of everything Else!) */}
           {/* 1. Outfits */}
           {eqOutfit && (
-            <g id="outfit-acc-layer" transform={outfitTransform}>
+            <g id="outfit-acc-layer" transform={outfitTransform} clipPath={`url(#body-clip-${uniqId})`}>
               {eqOutfit === "raincoat" && (
                 <g>
                   {/* Yellow rain coat */}
@@ -743,222 +959,65 @@ export default function CharacterBubble({
                   <circle cx="55" cy="77" r="1" fill="#0284C7" />
                 </g>
               )}
-            </g>
-          )}
-
-          {/* 2. Face Decorations */}
-          {eqFace && (
-            <g id="face-acc-layer" transform={faceTransform}>
-              {eqFace === "sunglasses" && (
-                <g>
-                  {/* Left temple */}
-                  <path d="M 28 58 Q 23 57 20 59" stroke="#1E293B" strokeWidth="2.5" fill="none" strokeLinecap="round" />
-                  {/* Right temple */}
-                  <path d="M 72 58 Q 77 57 80 59" stroke="#1E293B" strokeWidth="2.5" fill="none" strokeLinecap="round" />
-                  {/* Left lens */}
-                  <circle cx="36" cy="58" r="10.5" fill="#1E293B" stroke="#0F172A" strokeWidth="2" />
-                  <ellipse cx="33" cy="55" rx="2.5" ry="5.5" fill="white" fillOpacity="0.45" transform="rotate(-28 33 55)" />
-                  {/* Right lens */}
-                  <circle cx="64" cy="58" r="10.5" fill="#1E293B" stroke="#0F172A" strokeWidth="2" />
-                  <ellipse cx="61" cy="55" rx="2.5" ry="5.5" fill="white" fillOpacity="0.45" transform="rotate(-28 61 55)" />
-                  {/* Bridge */}
-                  <path d="M 45 58 Q 50 54 55 58" stroke="#0F172A" strokeWidth="3" fill="none" strokeLinecap="round" />
-                </g>
-              )}
-              {eqFace === "round_glasses" && (
-                <g>
-                  {/* Temples */}
-                  <path d="M 28 58 Q 23 57 20 59" stroke="#1E293B" strokeWidth="1.5" fill="none" strokeLinecap="round" />
-                  <path d="M 72 58 Q 77 57 80 59" stroke="#1E293B" strokeWidth="1.5" fill="none" strokeLinecap="round" />
-                  {/* Lenses */}
-                  <circle cx="36" cy="58" r="8.5" fill="none" stroke="#1E293B" strokeWidth="1.8" />
-                  <circle cx="64" cy="58" r="8.5" fill="none" stroke="#1E293B" strokeWidth="1.8" />
-                  <ellipse cx="34" cy="55" rx="1.5" ry="3.5" fill="white" fillOpacity="0.55" transform="rotate(-28 34 55)" />
-                  <ellipse cx="62" cy="55" rx="1.5" ry="3.5" fill="white" fillOpacity="0.55" transform="rotate(-28 62 55)" />
-                  {/* Bridge */}
-                  <path d="M 44.5 58 Q 50 55 55.5 58" stroke="#1E293B" strokeWidth="1.8" fill="none" strokeLinecap="round" />
-                </g>
-              )}
-              {eqFace === "heart_glasses" && (
-                <g>
-                  {/* Temples */}
-                  <path d="M 30 57 Q 23 55 20 57" stroke="#DB2777" strokeWidth="1.5" fill="none" />
-                  <path d="M 70 57 Q 77 55 80 57" stroke="#DB2777" strokeWidth="1.5" fill="none" />
-                  {/* Pink hearts outlines & translucent lenses */}
-                  <path d="M 36 63 L 30 57 A 4 4 0 0 1 36 53 A 4 4 0 0 1 42 57 Z" fill="#F472B6" fillOpacity="0.4" stroke="#DB2777" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
-                  <path d="M 64 63 L 58 57 A 4 4 0 0 1 64 53 A 4 4 0 0 1 70 57 Z" fill="#F472B6" fillOpacity="0.4" stroke="#DB2777" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
-                  {/* Bridge */}
-                  <path d="M 42 58 Q 50 55 58 58" stroke="#DB2777" strokeWidth="2" fill="none" />
-                </g>
-              )}
-              {eqFace === "blush" && (
-                <g opacity="0.85">
-                  {/* Extended blushes */}
-                  <ellipse cx="27" cy="65" rx="6" ry="4" fill="#FF4D6D" />
-                  <ellipse cx="73" cy="65" rx="6" ry="4" fill="#FF4D6D" />
-                </g>
-              )}
-              {eqFace === "bandage" && (
-                <g transform="translate(26, 68) rotate(22)">
-                  {/* Bandage */}
-                  <rect x="-6.5" y="-2.5" width="13" height="5" rx="1.5" fill="#FFE4C4" stroke="#CD853F" strokeWidth="1" />
-                  <rect x="-2" y="-2" width="4" height="4" fill="#FEF08A" opacity="0.6" />
-                </g>
-              )}
-              {eqFace === "cat_whiskers" && (
-                <g stroke="#1E293B" strokeWidth="1.5" strokeLinecap="round">
-                  {/* Whiskers */}
-                  <line x1="22" y1="64" x2="11" y2="61" />
-                  <line x1="22" y1="67" x2="9" y2="67" />
-                  <line x1="22" y1="70" x2="11" y2="73" />
-                  <line x1="78" y1="64" x2="89" y2="61" />
-                  <line x1="78" y1="67" x2="91" y2="67" />
-                  <line x1="78" y1="70" x2="89" y2="73" />
-                  {/* nose */}
-                  <polygon points="50,65 48.2,63 51.8,63" fill="#FB7185" />
-                </g>
-              )}
-              {eqFace === "star_sticker" && (
-                <g>
-                  {/* Star stickers on cheeks */}
-                  <polygon points="26,67 27.5,69.5 30,70 28.2,71.5 28.8,74 26,72.5 23.2,74 23.8,71.5 22,70 24.5,69.5" fill="#FACC15" stroke="#D97706" strokeWidth="1" />
-                </g>
-              )}
-              {eqFace === "tear_sticker" && (
-                <g>
-                  {/* Blue cartoon tear */}
-                  <path d="M 64 66 C 64 69, 67 69, 67 66 C 67 63, 64 64, 64 66" fill="#60A5FA" stroke="#1D4ED8" strokeWidth="1" />
-                </g>
-              )}
-              {eqFace === "mask" && (
-                <g>
-                  {/* Face mask covering mouth area */}
-                  <path d="M 32 68 Q 50 63 68 68 L 65 79 Q 50 83 35 79 Z" fill="#F8FAFC" stroke="#94A3B8" strokeWidth="1.5" />
-                  <path d="M 32 68 Q 23 68 20 62" stroke="#CBD5E1" strokeWidth="1" fill="none" />
-                  <path d="M 68 68 Q 77 68 80 62" stroke="#CBD5E1" strokeWidth="1" fill="none" />
-                </g>
-              )}
-              {eqFace === "sparkle_face" && (
-                <g fill="#FFF59D" stroke="#EAB308" strokeWidth="0.5">
-                  {/* Sparkle face dust */}
-                  <polygon points="23,52 24.2,54.2 26.5,54.2 24.8,55.5 25.3,57.8 23,56.2 20.7,57.8 21.2,55.5 19.5,54.2 21.8,54.2" />
-                  <polygon points="77,52 78.2,54.2 80.5,54.2 78.8,55.5 79.3,57.8 77,56.2 74.7,57.8 75.2,55.5 73.5,54.2 75.8,54.2" />
-                  <polygon points="50,47 51.2,49.2 53.5,49.2 51.8,50.5 52.3,52.8 50,51.2 47.7,52.8 48.2,50.5 46.5,49.2 48.8,49.2" />
+              {/* Custom shop outfits rendered inside the SVG, scaled larger and clipped perfectly to the body path */}
+              {eqOutfit && !["raincoat", "overalls", "star_cape", "explorer_vest", "strawberry_apron", "rainbow_shirt", "pajama", "royal_cape", "sportswear", "cloud_hoodie"].includes(eqOutfit) && (
+                <g clipPath={`url(#body-clip-${uniqId})`}>
+                  <svg 
+                    viewBox="0 0 100 100" 
+                    x={getOutfitCoords(eqOutfit).x} 
+                    y={getOutfitCoords(eqOutfit).y} 
+                    width={getOutfitCoords(eqOutfit).w} 
+                    height={getOutfitCoords(eqOutfit).h}
+                  >
+                    <ItemSvg cssKey={eqOutfit} />
+                  </svg>
                 </g>
               )}
             </g>
           )}
 
-          {/* 3. Hats */}
-          {eqHat && (
-            <g id="eq-hat-layer" transform={hatTransform}>
-              {eqHat === "sprout_cap" && (
-                <g>
-                  {/* Small green baseball cap */}
-                  <ellipse cx="50" cy="18" rx="13" ry="5.5" fill="#4ADE80" stroke="#16A34A" strokeWidth="1.2" />
-                  <path d="M 58 19 Q 71 18, 73 23" stroke="#16A34A" strokeWidth="2.2" fill="none" strokeLinecap="round" />
-                  {/* Leaf on top */}
-                  <path d="M 50 14 Q 52 7, 56 6 Q 52 11, 50 14" fill="#22C55E" />
-                </g>
-              )}
-              {eqHat === "flower_hat" && (
-                <g transform="translate(50, 16)">
-                  {/* Floral blossom cap */}
-                  <circle cx="0" cy="0" r="8" fill="#F472B6" stroke="#DB2777" strokeWidth="1" />
-                  <circle cx="-9" cy="0" r="5" fill="#FB7185" stroke="#E11D48" strokeWidth="0.5" />
-                  <circle cx="9" cy="0" r="5" fill="#FB7185" stroke="#E11D48" strokeWidth="0.5" />
-                  <circle cx="0" cy="-9" r="5" fill="#FB7185" stroke="#E11D48" strokeWidth="0.5" />
-                  <circle cx="0" cy="9" r="5" fill="#FB7185" stroke="#E11D48" strokeWidth="0.5" />
-                  <circle cx="0" cy="0" r="3.5" fill="#FACC15" />
-                </g>
-              )}
-              {eqHat === "chick_hat" && (
-                <g>
-                  {/* Snug little chick hat */}
-                  <path d="M 37 18 C 37 6, 63 6, 63 18 Z" fill="#FDE047" stroke="#CA8A04" strokeWidth="1.5" />
-                  {/* mini details */}
-                  <polygon points="50,14 47,16 53,16" fill="#F97316" />
-                  <circle cx="45" cy="11.5" r="1.2" fill="#1E293B" />
-                  <circle cx="55" cy="11.5" r="1.2" fill="#1E293B" />
-                  {/* Pink chick cheeks */}
-                  <circle cx="42" cy="14" r="1" fill="#FF8093" />
-                  <circle cx="58" cy="14" r="1" fill="#FF8093" />
-                </g>
-              )}
-              {eqHat === "wizard_hat" && (
-                <g>
-                  {/* Wizard peaked hat */}
-                  <polygon points="50,1 32,17 68,17" fill="#7C3AED" stroke="#5B21B6" strokeWidth="1.8" />
-                  <ellipse cx="50" cy="17" rx="19" ry="3.5" fill="#6D28D9" stroke="#581C87" strokeWidth="1.5" />
-                  {/* Yellow celestial moon star */}
-                  <path d="M 50 6 L 51 9 L 54 9 L 51.5 11 L 52.5 14 L 50 12 L 47.5 14 L 48.5 11 L 46 9 L 49 9 Z" fill="#FACC15" />
-                </g>
-              )}
-              {eqHat === "explorer_hat" && (
-                <g>
-                  {/* Khaki wilderness camp hat */}
-                  <path d="M 34 18 C 34 10, 66 10, 66 18 Z" fill="#D97706" stroke="#B45309" strokeWidth="1.5" />
-                  <rect x="34.5" y="15" width="31" height="3" fill="#78350F" />
-                  <ellipse cx="50" cy="18.5" rx="20" ry="3.5" fill="#D97706" stroke="#B45309" strokeWidth="1.5" />
-                </g>
-              )}
-              {eqHat === "crown" && (
-                <g>
-                  {/* Shiny golden crown */}
-                  <polygon points="34,20 37,10 44,15 50,8 56,15 63,10 66,20" fill="#FACC15" stroke="#B45309" strokeWidth="1.5" />
-                  <rect x="34" y="19" width="32" height="2" fill="#D97706" />
-                  {/* Little rubies */}
-                  <circle cx="50" cy="9.5" r="1.2" fill="#EF4444" />
-                  <circle cx="37" cy="11" r="1" fill="#EF4444" />
-                  <circle cx="63" cy="11" r="1" fill="#EF4444" />
-                </g>
-              )}
-              {eqHat === "cloud_hat" && (
-                <g transform="translate(50, 16)" fill="white" stroke="#CBD5E1" strokeWidth="1.5">
-                  {/* Cloud crown puff ball */}
-                  <circle cx="0" cy="-3" r="6.2" />
-                  <circle cx="-7.5" cy="0" r="5" />
-                  <circle cx="7.5" cy="0" r="5" />
-                  <rect x="-7.5" y="-2" width="15" height="5.5" fill="white" stroke="none" />
-                  <path d="M -12 2 L 12 2" stroke="#CBD5E1" strokeWidth="1.2" />
-                </g>
-              )}
-              {eqHat === "frog_hat" && (
-                <g>
-                  {/* Green frog cap */}
-                  <ellipse cx="50" cy="18" rx="14" ry="5.5" fill="#22C55E" stroke="#15803D" strokeWidth="1.5" />
-                  {/* Eyes pop up */}
-                  <circle cx="43" cy="12" r="4" fill="#22C55E" stroke="#15803D" strokeWidth="1" />
-                  <circle cx="43" cy="12" r="2" fill="white" />
-                  <circle cx="43" cy="11.8" r="1" fill="black" />
-                  <circle cx="57" cy="12" r="4" fill="#22C55E" stroke="#15803D" strokeWidth="1" />
-                  <circle cx="57" cy="12" r="2" fill="white" />
-                  <circle cx="57" cy="11.8" r="1" fill="black" />
-                </g>
-              )}
-              {eqHat === "santa_hat" && (
-                <g>
-                  {/* Red Santa hat */}
-                  <path d="M 50 17 L 34 17 Q 50 5, 60 7 L 68 15 Q 63 15, 50 17 Z" fill="#EF4444" stroke="#B91C1C" strokeWidth="1.5" />
-                  <ellipse cx="48" cy="18" rx="14" ry="3" fill="white" stroke="#CBD5E1" strokeWidth="1" />
-                  <circle cx="68" cy="15" r="3.2" fill="white" stroke="#CBD5E1" strokeWidth="0.8" />
-                </g>
-              )}
-              {eqHat === "star_headband" && (
-                <g>
-                  {/* Metal headband frame */}
-                  <path d="M 28 26 Q 50 11 72 26" stroke="#475569" strokeWidth="2.5" fill="none" strokeLinecap="round" />
-                  {/* Star sprigs left */}
-                  <line x1="38" y1="18" x2="35" y2="9" stroke="#64748B" strokeWidth="1.2" />
-                  <polygon points="35,6 36.5,8 39,8 37.2,9.5 37.8,11.5 35,10 32.2,11.5 32.8,9.5 31,8 33.5,8" fill="#FACC15" />
-                  {/* Star sprigs right */}
-                  <line x1="62" y1="18" x2="65" y2="9" stroke="#64748B" strokeWidth="1.2" />
-                  <polygon points="65,6 66.5,8 69,8 67.2,9.5 67.8,11.5 65,10 62.2,11.5 62.8,9.5 61,8 63.5,8" fill="#FACC15" />
-                </g>
-              )}
-            </g>
-          )}
         </svg>
+
+        {/* Dynamic Absolute Wearable Items (Face Accessories, Hats) */}
+        {eqFace && (() => {
+          const faceStyle = getFaceItemStyle(eqFace);
+          return (
+            <div 
+              style={{
+                position: "absolute",
+                top: faceStyle.top,
+                left: "50%",
+                transform: `translateX(-50%) ${faceStyle.transformExtra || ""}`,
+                width: faceStyle.width,
+                zIndex: 3,
+                pointerEvents: "none",
+                transition: "all 0.3s ease",
+              }}
+            >
+              <ItemSvg cssKey={eqFace} />
+            </div>
+          );
+        })()}
+
+        {eqHat && (() => {
+          const hatStyle = getHatStyle(eqHat);
+          return (
+            <div 
+              style={{
+                position: "absolute",
+                top: hatStyle.top,
+                left: "50%",
+                transform: `translateX(-50%) ${hatStyle.transformExtra || ""}`,
+                width: hatStyle.width,
+                zIndex: 4,
+                pointerEvents: "none",
+                transition: "all 0.3s ease",
+              }}
+            >
+              <ItemSvg cssKey={eqHat} />
+            </div>
+          );
+        })()}
       </div>
 
       {showLabel && (

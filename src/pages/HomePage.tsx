@@ -12,13 +12,15 @@ import {
   BookOpen, 
   MessageSquare,
   Bookmark,
-  CalendarCheck2
+  CalendarCheck2,
+  Users,
+  Gift
 } from "lucide-react";
 
 interface HomePageProps {
   id?: string;
   user: Student;
-  onNavigate: (page: "home" | "bingo" | "roulette" | "admin" | "shop" | "decorate") => void;
+  onNavigate: (page: any) => void;
   dailyEarnedAlert: boolean;
   onClearDailyAlert: () => void;
 }
@@ -34,6 +36,40 @@ export default function HomePage({
   const [historyPoints, setHistoryPoints] = useState<PointLog[]>([]);
   const [historyGames, setHistoryGames] = useState<GameLog[]>([]);
   const [activeRoomTitle, setActiveRoomTitle] = useState<string | null>(null);
+  const [noticesList, setNoticesList] = useState<any[]>([]);
+
+  // Parses special characters nested inside messages
+  // - (#)text(#) => Highlighted yellow display
+  // - ($)text($) => Neon cyan eye-catching display
+  const parseNoticeText = (text: string) => {
+    if (!text) return "";
+    const parts = text.split(/(\(#\).*?\(#\))|(\(\$\).*?\(\$\))/g);
+    return parts.map((part, i) => {
+      if (!part) return null;
+      if (part.startsWith("(#)") && part.endsWith("(#)")) {
+        const content = part.substring(3, part.length - 3);
+        return (
+          <span 
+            key={i} 
+            className="text-yellow-300 font-extrabold text-[13px] mx-1 bg-[#1F2911] px-1.5 py-0.5 rounded border border-[#3E5122] inline-block shadow-3xs"
+          >
+            {content}
+          </span>
+        );
+      } else if (part.startsWith("($)") && part.endsWith("($)")) {
+        const content = part.substring(3, part.length - 3);
+        return (
+          <span 
+            key={i} 
+            className="text-cyan-300 font-black text-sm mx-1 bg-sky-950/70 border border-sky-800 px-1.5 py-0.5 rounded-sm inline-block animate-pulse shadow-3xs"
+          >
+            {content}
+          </span>
+        );
+      }
+      return <span key={i} className="whitespace-pre-wrap">{part}</span>;
+    });
+  };
 
   // Stateful interactive character setup
   const [characterMood, setCharacterMood] = useState<'idle' | 'happy' | 'excited' | 'waiting' | 'myTurn' | 'bingoReady' | 'win' | 'sad'>('idle');
@@ -87,6 +123,20 @@ export default function HomePage({
       .then(data => {
         if (data.pointLogs) setHistoryPoints(data.pointLogs.slice(0, 5));
         if (data.gameLogs) setHistoryGames(data.gameLogs.slice(0, 5));
+      })
+      .catch(() => {});
+
+    // 3. Fetch latest announcement list
+    fetch("/api/notice/latest")
+      .then(res => res.json())
+      .then(data => {
+        if (data.notices && data.notices.length > 0) {
+          setNoticesList(data.notices);
+        } else if (data.notice) {
+          setNoticesList([data.notice]);
+        } else {
+          setNoticesList([]);
+        }
       })
       .catch(() => {});
   }, [user.id, user.points]);
@@ -166,29 +216,42 @@ export default function HomePage({
         </Card>
 
         {/* Classroom Blackboard Banner */}
-        <Card className="md:col-span-8 p-6 blackboard flex flex-col justify-between relative" variant="white">
-          <div className="absolute top-2 right-4 text-[#E2F0CB]/60 text-xs font-bold uppercase tracking-wider">
+        <Card className="md:col-span-8 p-6 blackboard flex flex-col justify-between relative min-h-[300px]" variant="white">
+          <div className="absolute top-2 right-4 text-[#E2F0CB]/60 text-xs font-bold uppercase tracking-wider select-none">
             물방울 교실 칠판 📝
           </div>
 
-          <div className="space-y-2">
-            <div className="inline-block bg-[#2F3D1B] border border-[#5A6D3A] px-2.5 py-0.5 rounded-md text-[11px] font-bold text-amber-200 tracking-wider">
-              공지사항
+          <div className="space-y-3 flex-grow flex flex-col justify-start">
+            <div className="inline-block self-start bg-[#2F3D1B] border border-[#5A6D3A] px-2.5 py-0.5 rounded-md text-[11px] font-bold text-amber-200 tracking-wider">
+              공지사항 게시판
             </div>
-            <h4 className="text-2xl font-display text-amber-100 tracking-wide">
-              오늘의 물방울 대항전 안내!
-            </h4>
-            <p className="text-sm font-sans text-[#EDF5DF] leading-relaxed max-w-xl">
-              선생님과 함께하는 5x5 빙고게임에 참여해서 포인트를 모아보세요.
-              모은 포인트로 상점에서 물방울의 모자나 옷을 꾸미거나, 포인트 룰렛에서 최고 
-              <span className="text-amber-200 font-extrabold text-base mx-1 bg-[#1F2911] px-1 rounded-sm">2,000P 대박</span>의 주인공에 도전할 수 있습니다.
-            </p>
+
+            {/* Scrollable multi-notice container with wheel support */}
+            <div className="overflow-y-auto max-h-[190px] pr-2 space-y-4 text-left custom-scrollbar scroll-smooth">
+              {(noticesList.length > 0 ? noticesList : [
+                {
+                  noticeId: "default",
+                  title: "오늘의 물방울 대항전 안내!",
+                  content: "선생님과 함께하는 5x5 빙고게임에 참여해서 포인트를 모아보세요.\n모은 포인트로 상점에서 물방울의 모자나 옷을 꾸미거나, 포인트 룰렛에서 최고 (#)2,000P 대박(#)의 주인공에 ($)도전($)할 수 있습니다."
+                }
+              ]).map((n, i) => (
+                <div key={n.noticeId || i} className="border-b border-[#4B5E2C]/30 pb-3 last:border-0 last:pb-0">
+                  <h4 className="text-lg font-bold font-display text-amber-100 tracking-wide flex items-center gap-2">
+                    <span className="text-amber-300 text-xs text-shadow-sm">📌</span>
+                    <span>{n.title}</span>
+                  </h4>
+                  <p className="text-sm font-sans text-[#EDF5DF] leading-relaxed max-w-xl whitespace-pre-wrap mt-1 pl-4">
+                    {parseNoticeText(n.content)}
+                  </p>
+                </div>
+              ))}
+            </div>
           </div>
 
           {activeRoomTitle ? (
-            <div className="mt-4 bg-[#233110] border border-[#4B5E2C] rounded-xl p-3 flex items-center justify-between text-sm flex-wrap gap-2 animate-pulse">
+            <div className="mt-4 bg-[#233110] border border-[#4B5E2C] rounded-xl p-3 flex items-center justify-between text-sm flex-wrap gap-2 animate-pulse pr-24">
               <div className="flex items-center gap-2 text-[#FFFCDA]">
-                <span className="text-lg">📢</span>
+                <span>📢</span>
                 <span>지금 선생님이 <strong>[{activeRoomTitle}]</strong> 게임을 개설하셨습니다!</span>
               </div>
               <Button variant="yellow" size="sm" onClick={() => onNavigate("bingo")} className="py-1 px-3 text-xs">
@@ -196,10 +259,24 @@ export default function HomePage({
               </Button>
             </div>
           ) : (
-            <div className="mt-4 bg-[#233110]/40 border border-[#4B5E2C]/30 rounded-xl p-3 text-xs text-[#C6DAC1] text-left">
+            <div className="mt-4 bg-[#233110]/40 border border-[#4B5E2C]/30 rounded-xl p-3 text-xs text-[#C6DAC1] text-left pr-24">
               💡 아직 열려있는 빙고방이 없습니다. 선생님이 빙고게임을 시작하면 알림 배너가 뜹니다!
             </div>
           )}
+
+          {/* 건의하기 (Suggest Button) Floating in bottom-right absolute corner of blackboard */}
+          <div className="absolute bottom-3 right-4 z-10">
+            <Button
+              id="student_btn_suggest"
+              variant="yellow"
+              size="sm"
+              onClick={() => onNavigate("suggestion")}
+              className="py-1.5 px-3 bg-[#FFF3B0] border-[#E0D07F] hover:bg-amber-100 text-[#554316] font-extrabold text-xs flex items-center gap-1 shadow-sm rounded-lg"
+            >
+              <MessageSquare className="w-3.5 h-3.5" />
+              <span>건의하기 💬</span>
+            </Button>
+          </div>
         </Card>
       </div>
 
@@ -210,17 +287,42 @@ export default function HomePage({
           <span>활동 메뉴판</span>
         </h3>
 
-        <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
+        <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-4">
           
           <button
-            onClick={() => onNavigate("bingo")}
+            id="btn-navigate-play-games"
+            onClick={() => onNavigate("games")}
             className="flex flex-col items-center justify-center p-6 py-8 rounded-[24px] bg-white border border-[#E8E6D9] shadow-xs hover:bg-[#FDFCF0] hover:scale-[1.02] transition-all group cursor-pointer text-center"
           >
             <div className="w-14 h-14 rounded-full bg-[#FFF9DB] border border-[#F2E8A6] flex items-center justify-center text-[#8C7B44] mb-3 group-hover:scale-110 transition-transform">
               <Dices className="w-7 h-7" />
             </div>
-            <span className="font-bold text-[#4A4A4A] text-base font-display">5x5 빙고게임</span>
-            <span className="text-[10px] text-[#9A9A80] font-medium mt-1">단체로 맞춰가는 두뇌 싸움</span>
+            <span className="font-bold text-[#4A4A4A] text-base font-display">게임하러가기</span>
+            <span className="text-[10px] text-[#9A9A80] font-medium mt-1">빙고, 상식퀴즈, 가위바위보</span>
+          </button>
+
+          <button
+            id="btn-navigate-plaza"
+            onClick={() => onNavigate("plaza")}
+            className="flex flex-col items-center justify-center p-6 py-8 rounded-[24px] bg-white border border-[#E8E6D9] shadow-xs hover:bg-[#FDFCF0] hover:scale-[1.02] transition-all group cursor-pointer text-center"
+          >
+            <div className="w-14 h-14 rounded-full bg-[#E0F2FE] border border-[#BAE6FD] flex items-center justify-center text-sky-700 mb-3 group-hover:scale-110 transition-transform">
+              <Users className="w-7 h-7" />
+            </div>
+            <span className="font-bold text-[#4A4A4A] text-base font-display">광장으로</span>
+            <span className="text-[10px] text-[#9A9A80] font-medium mt-1">실시간 대화 & 뽐내기</span>
+          </button>
+
+          <button
+            id="btn-navigate-gacha"
+            onClick={() => onNavigate("gacha")}
+            className="flex flex-col items-center justify-center p-6 py-8 rounded-[24px] bg-white border border-[#E8E6D9] shadow-xs hover:bg-[#FDFCF0] hover:scale-[1.02] transition-all group cursor-pointer text-center"
+          >
+            <div className="w-14 h-14 rounded-full bg-indigo-50 border border-indigo-150 flex items-center justify-center text-indigo-700 mb-3 group-hover:scale-110 transition-transform">
+              <Gift className="w-7 h-7" />
+            </div>
+            <span className="font-bold text-[#4A4A4A] text-base font-display">의상 랜덤뽑기</span>
+            <span className="text-[10px] text-[#9A9A80] font-medium mt-1">1회 120P로 코스튬 획득</span>
           </button>
 
           <button

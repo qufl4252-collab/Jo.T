@@ -10,45 +10,95 @@ import { ArrowLeft, Dices, RefreshCw, Trophy, UserCheck, Megaphone, Crown, HelpC
 interface BingoPageProps {
   id?: string;
   user: Student;
-  onNavigate: (page: "home" | "bingo" | "roulette" | "admin") => void;
+  onNavigate: (page: any) => void;
   onRefreshPoints: (newPoints: number) => void;
+  gameType?: "bingo_5x5" | "bingo_4x4";
 }
 
 function calculateBingos(marked: boolean[]): number {
-  if (!marked || marked.length < 25) return 0;
-  let lineCount = 0;
-
-  // 1. Rows
-  for (let r = 0; r < 5; r++) {
-    if (marked[r * 5] && marked[r * 5 + 1] && marked[r * 5 + 2] && marked[r * 5 + 3] && marked[r * 5 + 4]) {
+  if (!marked) return 0;
+  if (marked.length === 16) {
+    let lineCount = 0;
+    // 1. Rows
+    for (let r = 0; r < 4; r++) {
+      let count = 0;
+      if (marked[r * 4]) count++;
+      if (marked[r * 4 + 1]) count++;
+      if (marked[r * 4 + 2]) count++;
+      if (marked[r * 4 + 3]) count++;
+      if (count >= 3) {
+        lineCount++;
+      }
+    }
+    // 2. Columns
+    for (let c = 0; c < 4; c++) {
+      let count = 0;
+      if (marked[c]) count++;
+      if (marked[c + 4]) count++;
+      if (marked[c + 8]) count++;
+      if (marked[c + 12]) count++;
+      if (count >= 3) {
+        lineCount++;
+      }
+    }
+    // 3. Diagonals
+    {
+      let count = 0;
+      if (marked[0]) count++;
+      if (marked[5]) count++;
+      if (marked[10]) count++;
+      if (marked[15]) count++;
+      if (count >= 3) {
+        lineCount++;
+      }
+    }
+    {
+      let count = 0;
+      if (marked[3]) count++;
+      if (marked[6]) count++;
+      if (marked[9]) count++;
+      if (marked[12]) count++;
+      if (count >= 3) {
+        lineCount++;
+      }
+    }
+    return lineCount;
+  } else {
+    let lineCount = 0;
+    // 1. Rows
+    for (let r = 0; r < 5; r++) {
+      if (marked[r * 5] && marked[r * 5 + 1] && marked[r * 5 + 2] && marked[r * 5 + 3] && marked[r * 5 + 4]) {
+        lineCount++;
+      }
+    }
+    // 2. Columns
+    for (let c = 0; c < 5; c++) {
+      if (marked[c] && marked[c + 5] && marked[c + 10] && marked[c + 15] && marked[c + 20]) {
+        lineCount++;
+      }
+    }
+    // 3. Diagonals
+    if (marked[0] && marked[6] && marked[12] && marked[18] && marked[24]) {
       lineCount++;
     }
-  }
-
-  // 2. Columns
-  for (let c = 0; c < 5; c++) {
-    if (marked[c] && marked[c + 5] && marked[c + 10] && marked[c + 15] && marked[c + 20]) {
+    if (marked[4] && marked[8] && marked[12] && marked[16] && marked[20]) {
       lineCount++;
     }
+    return lineCount;
   }
-
-  // 3. Diagonals
-  if (marked[0] && marked[6] && marked[12] && marked[18] && marked[24]) {
-    lineCount++;
-  }
-  if (marked[4] && marked[8] && marked[12] && marked[16] && marked[20]) {
-    lineCount++;
-  }
-
-  return lineCount;
 }
 
 export default function BingoPage({
   id,
   user,
   onNavigate,
-  onRefreshPoints
+  onRefreshPoints,
+  gameType = "bingo_5x5"
 }: BingoPageProps) {
+  const is4x4 = gameType === "bingo_4x4";
+  const gridSize = is4x4 ? 4 : 5;
+  const totalCells = is4x4 ? 16 : 25;
+
   // Game states loaded from Server API
   const [room, setRoom] = useState<BingoRoom | null>(null);
   const [players, setPlayers] = useState<BingoPlayer[]>([]);
@@ -57,7 +107,7 @@ export default function BingoPage({
   const [winners, setWinners] = useState<BingoWinner[]>([]);
 
   // Local creation stage variables
-  const [words, setWords] = useState<string[]>(Array(25).fill(""));
+  const [words, setWords] = useState<string[]>(() => Array(is4x4 ? 16 : 25).fill(""));
   const [submitSuccess, setSubmitSuccess] = useState(false);
   const [cardError, setCardError] = useState<string | null>(null);
 
@@ -80,7 +130,7 @@ export default function BingoPage({
 
     async function loadActiveRoom() {
       try {
-        const resp = await fetch("/api/rooms/active");
+        const resp = await fetch(`/api/rooms/active?gameType=${gameType}`);
         const data = await resp.json();
         
         if (data.room && isMounted) {
@@ -102,7 +152,7 @@ export default function BingoPage({
 
     loadActiveRoom();
     return () => { isMounted = false; };
-  }, []);
+  }, [gameType]);
 
   // 2. Joining room as a player
   const joinClassroomRoom = async (roomId: string) => {
@@ -191,9 +241,9 @@ export default function BingoPage({
     // Filter validation
     const trimmed = words.map(w => w.trim());
     
-    // Checks: 25 cards must be filled
+    // Checks: All cards must be filled
     if (trimmed.some(w => w === "")) {
-      setCardError("빙고판을 완성해야 제출할 수 있어요! 25칸을 모두 적어주세요.");
+      setCardError(`빙고판을 완성해야 제출할 수 있어요! ${totalCells}칸을 모두 적어주세요.`);
       return;
     }
 
@@ -452,7 +502,7 @@ export default function BingoPage({
             <h4 className="text-2xl font-bold font-display text-[#5A5A40]">선생님이 게임을 준비하고 있어요!</h4>
             <p className="text-sm text-[#4A4A4A] leading-relaxed max-w-md mt-2">
               우리는 교실 뒷자리 친구들과 인사하며 기다려 보아요.<br />
-              선생님 화면에서 <strong>[빙고판 작성 단계]</strong> 신호를 내리면 바로 5x5 빙고판을 만들 수 있게 판이 열립니다!
+              선생님 화면에서 <strong>[빙고판 작성 단계]</strong> 신호를 내리면 바로 {gridSize}x{gridSize} 빙고판을 만들 수 있게 판이 열립니다!
             </p>
 
             <div className="mt-8 flex items-center gap-2 bg-[#F5F5F0] border border-[#E8E6D9] p-3.5 rounded-2xl w-full max-w-sm text-left text-xs text-[#9A9A80] font-bold">
@@ -509,10 +559,10 @@ export default function BingoPage({
                 <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-[#E8E6D9] pb-3 mb-4">
                   <div>
                     <h4 className="text-lg font-bold font-display text-[#5A5A40]">
-                      ✏️ 5x5 물방울 빙고판 만들기
+                      ✏️ {gridSize}x{gridSize} 물방울 빙고판 만들기
                     </h4>
                     <p className="text-xs text-[#9A9A80] font-medium">
-                      규칙: 25칸 모두 채워야 하며 단어는 중복 없이 적어주세요. (최대 12자)
+                      규칙: {totalCells}칸 모두 채워야 하며 단어는 중복 없이 적어주세요. (최대 12자)
                     </p>
                   </div>
                   <CharacterBubble 
@@ -541,6 +591,7 @@ export default function BingoPage({
                   words={words}
                   onChangeWord={handleWordChange}
                   editable={true}
+                  gridSize={gridSize}
                 />
 
                 <Button
@@ -646,17 +697,19 @@ export default function BingoPage({
                   />
                   <div className="text-left">
                     <span className="text-[#9A9A80] block font-medium">BINGO 신고 기준</span>
-                    <span className="font-extrabold text-[#8C7B44]">4빙고 달성 시 활성화</span>
+                    <span className="font-extrabold text-[#8C7B44]">
+                      {is4x4 ? "3빙고" : "4빙고"} 달성 시 활성화
+                    </span>
                   </div>
                 </div>
               )}
             </Card>
 
-            {/* Render 5x5 Grid board (non-editable in play stage) */}
+            {/* Render Grid board (non-editable in play stage) */}
             <Card variant="white">
               <div className="flex items-center justify-between mb-3">
                 <span className="text-sm font-bold text-[#5A5A40] flex items-center gap-1">
-                  🎯 내 5x5 물방울 판
+                  🎯 내 {gridSize}x{gridSize} 물방울 판
                 </span>
                 {mostRecentCall && (
                   <span className="text-xs text-[#9A9A80] font-bold">
@@ -671,6 +724,7 @@ export default function BingoPage({
                   marked={myCard.marked_json}
                   editable={false}
                   recentWord={mostRecentCall ? mostRecentCall.word : ""}
+                  gridSize={gridSize}
                 />
               ) : (
                 <div className="p-10 text-center text-[#9A9A80] text-sm">
@@ -796,8 +850,27 @@ export default function BingoPage({
               </h4>
               <div className="space-y-1 text-xs">
                 {winners.slice(0, 5).map((w, idx) => (
-                  <div key={w.id} className="p-1 px-2.5 bg-white/95 rounded-2xl border border-[#E8E6D9] flex justify-between">
-                    <span className="font-extrabold text-[#454D32]">{idx+1}등. {w.nickname}</span>
+                  <div key={w.id} className="p-1 px-2.5 bg-white/95 rounded-2xl border border-[#E8E6D9] flex items-center justify-between">
+                    <div className="flex items-center gap-1.5">
+                      <span className="font-extrabold text-[#454D32]">{idx+1}등.</span>
+                      <div className="w-8 h-8 relative flex items-center justify-center transform scale-90">
+                        <CharacterBubble
+                          characterId={w.character_id}
+                          size="sm"
+                          mood="idle"
+                          equippedItems={w.equipped_items}
+                          dropletColor={w.droplet_color_key ? {
+                            key: w.droplet_color_key,
+                            name: w.droplet_color_name || "",
+                            color_value: w.droplet_color_value || "",
+                            gradient_from: w.droplet_color_gradient_from || "",
+                            gradient_to: w.droplet_color_gradient_to || "",
+                            rarity: w.droplet_color_rarity || "common",
+                          } : undefined}
+                        />
+                      </div>
+                      <span className="font-extrabold text-[#454D32]">{w.nickname}</span>
+                    </div>
                     <span className="text-[#9A9A80] font-bold">{w.bingo_count}빙고 통과</span>
                   </div>
                 ))}
@@ -844,22 +917,42 @@ export default function BingoPage({
                 winners.map((win, idx) => (
                   <div
                     key={win.id}
-                    className={`p-3.5 rounded-2xl flex items-center justify-between text-base border ${
+                    className={`p-3.5 rounded-2xl flex items-center justify-between text-base border transition-all ${
                       idx === 0 
-                        ? "bg-[#FFF9DB] border-[#F2E8A6] text-[#8C7B44] font-extrabold" 
+                        ? "bg-[#FFF9DB] border-[#F2E8A6] text-[#8C7B44] font-extrabold shadow-sm" 
                         : idx === 1 
                           ? "bg-[#F5F5F0] border-[#E8E6D9] text-[#4A4A4A] font-bold" 
                           : "bg-white border-[#E8E6D9] text-[#4A4A4A]"
                     }`}
                   >
                     <div className="flex items-center gap-3">
-                      <span className={`w-8 h-8 rounded-full flex items-center justify-center font-extrabold ${
+                      <span className={`w-8 h-8 rounded-full flex items-center justify-center font-extrabold flex-none ${
                         idx === 0 ? "bg-[#5A5A40] text-[#FFF9DB]" : "bg-[#D1D1CB] text-[#4A4A4A]"
                       }`}>
                         {win.rank}
                       </span>
-                      <span>{win.nickname}</span>
-                      {idx === 0 && <span className="text-xs bg-[#5A5A40] text-[#FFF9DB] px-2 py-0.5 rounded-md font-bold border border-[#454D32]/30">✨ 우승</span>}
+                      
+                      {/* Interactive customized avatar bubble */}
+                      <div className="w-12 h-12 flex-none relative flex items-center justify-center bg-slate-50 border border-slate-100/50 rounded-xl overflow-hidden shadow-xs">
+                        <CharacterBubble
+                          characterId={win.character_id}
+                          size="sm"
+                          mood={idx === 0 ? "win" : "idle"}
+                          showSparkle={idx === 0}
+                          equippedItems={win.equipped_items}
+                          dropletColor={win.droplet_color_key ? {
+                            key: win.droplet_color_key,
+                            name: win.droplet_color_name || "",
+                            color_value: win.droplet_color_value || "",
+                            gradient_from: win.droplet_color_gradient_from || "",
+                            gradient_to: win.droplet_color_gradient_to || "",
+                            rarity: win.droplet_color_rarity || "common",
+                          } : undefined}
+                        />
+                      </div>
+
+                      <span className="font-black">{win.nickname}</span>
+                      {idx === 0 && <span className="text-xs bg-[#5A5A40] text-[#FFF9DB] px-2 py-0.5 rounded-md font-bold border border-[#454D32]/30 animate-pulse">✨ 우승</span>}
                       {win.student_id === user.id && <span className="text-xs bg-[#B5EAD7] text-[#2F5245] border border-[#83CCA1] px-2 py-0.5 rounded-md font-bold">나</span>}
                     </div>
 

@@ -1,0 +1,20 @@
+{
+  "entities": {
+    "DatacenterDoc": {
+      "title": "Datacenter Backup Document",
+      "description": "Houses collection backups for students, inventory, rooms, logs, matches, etc. for extreme atomic performance.",
+      "type": "object",
+      "properties": {
+        "list": {
+          "type": "array"
+        }
+      }
+    }
+  },
+  "firestore": {
+    "/datacenter/{docId}": {
+      "schema": "DatacenterDoc",
+      "description": "Stores state representations for quick, real-time shared datastore access."
+    }
+  }
+}

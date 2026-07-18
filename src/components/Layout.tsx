@@ -1,8 +1,8 @@
-import { ReactNode } from "react";
+import { ReactNode, useState, useEffect } from "react";
 import { Student } from "../types/database";
 import CharacterBubble from "./CharacterBubble";
 import Button from "./Button";
-import { LogOut, ShieldAlert, Award, ExternalLink, Link2 } from "lucide-react";
+import { LogOut, ShieldAlert, Award, ExternalLink, Link2, Clock } from "lucide-react";
 
 interface LayoutProps {
   children: ReactNode;
@@ -13,6 +13,30 @@ interface LayoutProps {
 }
 
 export default function Layout({ children, user, onLogout, onToggleAdmin, title = "" }: LayoutProps) {
+  const [liveKst, setLiveKst] = useState<string>("");
+
+  useEffect(() => {
+    const KstTicker = () => {
+      const now = new Date();
+      const formatter = new Intl.DateTimeFormat("ko-KR", {
+        timeZone: "Asia/Seoul",
+        year: "numeric",
+        month: "2-digit",
+        day: "2-digit",
+        hour: "2-digit",
+        minute: "2-digit",
+        second: "2-digit",
+        hour12: false
+      });
+      const parts = formatter.formatToParts(now);
+      const val = (t: string) => parts.find(p => p.type === t)?.value || "";
+      setLiveKst(`${val("year")}-${val("month")}-${val("day")} ${val("hour")}:${val("minute")}:${val("second")} (KST)`);
+    };
+    KstTicker();
+    const interval = setInterval(KstTicker, 1000);
+    return () => clearInterval(interval);
+  }, []);
+
   return (
     <div className="min-h-screen bg-[#FDFCF0] flex flex-col font-sans text-[#4A4A4A]">
       {/* Organic soft top banner */}
@@ -29,9 +53,17 @@ export default function Layout({ children, user, onLogout, onToggleAdmin, title 
               <h1 className="text-2xl font-bold font-display tracking-wide text-[#5A5A40] leading-tight">
                 물방울 교실
               </h1>
-              <p className="text-[10px] text-[#9A9A80] font-bold tracking-wider">
-                FUN CLASSROOM WARM ORGANIC SYSTEM
-              </p>
+              <div className="flex flex-col sm:flex-row sm:items-center gap-1.5 mt-0.5">
+                <span className="text-[10px] text-[#9A9A80] font-bold tracking-wider uppercase block">
+                  FUN CLASSROOM WARM ORGANIC SYSTEM
+                </span>
+                {liveKst && (
+                  <span className="text-[9.5px] text-[#8C7B44] bg-[#FFF9DB] border border-[#F2E8A6] px-1.5 py-0.25 rounded-md font-mono font-bold flex items-center gap-1">
+                    <Clock className="w-2.5 h-2.5 text-[#E6C229]" />
+                    <span>{liveKst}</span>
+                  </span>
+                )}
+              </div>
             </div>
           </div>
 

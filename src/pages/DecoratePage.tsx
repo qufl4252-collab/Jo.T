@@ -20,6 +20,49 @@ export default function DecoratePage({ user, onNavigate, onRefreshUser }: Decora
   const [message, setMessage] = useState<{ text: string; type: "success" | "error" } | null>(null);
   const [activeCategory, setActiveCategory] = useState<"all" | "outfit" | "hat" | "face" >("all");
 
+  // New Nickname customize states
+  const [nicknameInput, setNicknameInput] = useState(user.nickname);
+  const [updatingNickname, setUpdatingNickname] = useState(false);
+  const [nicknameMessage, setNicknameMessage] = useState<{ text: string; type: "success" | "error" } | null>(null);
+
+  useEffect(() => {
+    setNicknameInput(user.nickname);
+  }, [user.nickname]);
+
+  const handleUpdateNickname = async (e: any) => {
+    e.preventDefault();
+    const cleanNick = nicknameInput.trim();
+    if (!cleanNick) {
+      setNicknameMessage({ text: "닉네임을 한 글자 이상 입력해주세요.", type: "error" });
+      return;
+    }
+    if (cleanNick.length > 15) {
+      setNicknameMessage({ text: "닉네임은 최대 15자 까지만 가능합니다.", type: "error" });
+      return;
+    }
+    
+    setUpdatingNickname(true);
+    setNicknameMessage(null);
+    try {
+      const resp = await fetch("/api/customize/update-nickname", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ studentId: user.id, newNickname: cleanNick })
+      });
+      const data = await resp.json();
+      if (!resp.ok) {
+        throw new Error(data.error || "닉네임 교체에 실패했습니다.");
+      }
+      onRefreshUser(data.student);
+      setNicknameMessage({ text: data.message || "성공적으로 닉네임을 변경하였습니다!", type: "success" });
+      setTimeout(() => setNicknameMessage(null), 4500);
+    } catch (err: any) {
+      setNicknameMessage({ text: err.message || "오류가 발생했습니다.", type: "error" });
+    } finally {
+      setUpdatingNickname(false);
+    }
+  };
+
   // Random Droplet Color Changing State Variables
   const [colorChanging, setColorChanging] = useState(false);
   const [colorMessage, setColorMessage] = useState<{ text: string; type: "success" | "error"; rarity?: string } | null>(null);
@@ -41,8 +84,9 @@ export default function DecoratePage({ user, onNavigate, onRefreshUser }: Decora
   const RARITY_DETAILS: Record<string, { label: string; bg: string; text: string; border: string }> = {
     common: { label: "🟢 일반", bg: "bg-slate-50", text: "text-slate-600", border: "border-slate-200" },
     rare: { label: "🔵 희귀", bg: "bg-sky-50", text: "text-sky-600", border: "border-sky-200" },
-    epic: { label: "🟣 영웅", bg: "bg-purple-50", text: "text-purple-600", border: "border-purple-200" },
-    legendary: { label: "🟡 전설", bg: "bg-amber-50", text: "text-amber-600", border: "border-amber-200" }
+    epic: { label: "🟣 영웅", bg: "bg-[#F3EBF9]", text: "text-purple-600", border: "border-purple-200/50" },
+    legendary: { label: "🟡 전설", bg: "bg-amber-50", text: "text-amber-600", border: "border-amber-200" },
+    special: { label: "✨ 특별 등급", bg: "bg-rose-50/65", text: "text-rose-600", border: "border-rose-200/50" }
   };
 
   const getItemName = (category: string, cssKey: string) => {
@@ -121,8 +165,8 @@ export default function DecoratePage({ user, onNavigate, onRefreshUser }: Decora
   };
 
   const handleRandomColorChange = async () => {
-    if (user.points < 500) {
-      setColorMessage({ text: "포인트가 부족해요. 색상 변경에는 500P가 필요해요.", type: "error" });
+    if (user.points < 20) {
+      setColorMessage({ text: "포인트가 부족해요. 색상 변경에는 20P가 필요해요.", type: "error" });
       return;
     }
 
@@ -275,13 +319,58 @@ export default function DecoratePage({ user, onNavigate, onRefreshUser }: Decora
             </div>
           </Card>
 
+          {/* Real-time Nickname Changer Card */}
+          <Card variant="white" className="border-[#E8E6D9] p-5 space-y-4 text-left">
+            <div className="flex items-center gap-2 border-b border-[#E8E6D9] pb-3">
+              <Sparkles className="w-5 h-5 text-amber-500" />
+              <div>
+                <h4 className="font-bold text-[#5A5A40] text-sm">닉네임 변경하기</h4>
+                <p className="text-[11px] text-[#9A9A80] font-semibold">언제든 원하는 학급 닉네임으로 바꿀 수 있어요! (무료)</p>
+              </div>
+            </div>
+
+            <form onSubmit={handleUpdateNickname} className="space-y-3">
+              <div>
+                <input
+                  type="text"
+                  value={nicknameInput}
+                  onChange={(e) => setNicknameInput(e.target.value)}
+                  maxLength={15}
+                  disabled={updatingNickname}
+                  placeholder="지정할 닉네임을 적어주세요"
+                  className="w-full bg-white border border-slate-200 rounded-xl px-3 py-2 text-xs font-bold focus:outline-none focus:ring-1 focus:ring-amber-400"
+                />
+              </div>
+
+              {nicknameMessage && (
+                <div className={`p-3 border rounded-xl text-xs font-bold ${
+                  nicknameMessage.type === "success" 
+                    ? "bg-[#B5EAD7]/45 border-[#83CCA1] text-[#2F5245]" 
+                    : "bg-red-50/50 border-[#FFDAC1] text-[#7A3631]"
+                }`}>
+                  {nicknameMessage.text}
+                </div>
+              )}
+
+              <Button
+                type="submit"
+                disabled={updatingNickname || nicknameInput.trim() === user.nickname}
+                variant="yellow"
+                size="sm"
+                className="w-full font-bold text-xs"
+              >
+                {updatingNickname ? "변경 사항 저장 중..." : "새로운 닉네임 저장하기"}
+              </Button>
+            </form>
+          </Card>
+
           {/* Color Changer Card */}
           <Card variant="white" className="border-[#E8E6D9] p-5 space-y-4 text-left">
             <div className="flex items-center gap-2 border-b border-[#E8E6D9] pb-3">
               <Palette className="w-5 h-5 text-indigo-500" />
               <div>
                 <h4 className="font-bold text-[#5A5A40] text-sm">물방울 색 바꾸기</h4>
-                <p className="text-[11px] text-[#9A9A80] font-semibold">500P를 사용해서 내 물방울 색을 랜덤으로 바꿔보세요!</p>
+                <p className="text-[11px] text-[#9A9A80] font-semibold">100P를 사용해서 내 물방울 색을 랜덤으로 바꿔보세요!</p>
               </div>
             </div>
 
@@ -327,7 +416,7 @@ export default function DecoratePage({ user, onNavigate, onRefreshUser }: Decora
             <Button
               onClick={handleRandomColorChange}
               disabled={colorChanging}
-              variant={user.points < 500 ? "outline" : "primary"}
+              variant={user.points < 20 ? "outline" : "primary"}
               className="w-full py-3.5 flex items-center justify-center gap-2 text-xs font-bold font-display cursor-pointer"
             >
                 {colorChanging ? (
@@ -338,7 +427,7 @@ export default function DecoratePage({ user, onNavigate, onRefreshUser }: Decora
                 ) : (
                   <>
                     <Dices className="w-4 h-4 text-white" />
-                    <span>500P로 색상 변경하기</span>
+                    <span>20P로 색상 변경하기</span>
                   </>
                 )}
               </Button>
@@ -348,8 +437,8 @@ export default function DecoratePage({ user, onNavigate, onRefreshUser }: Decora
                   <Coins className="w-3.5 h-3.5 text-amber-500" />
                   내 보유 포인트
                 </span>
-                <span className={user.points < 500 ? "text-rose-500 font-extrabold" : "text-[#5A5A40]"}>
-                  {user.points} P {user.points < 500 && "(부족함)"}
+                <span className={user.points < 20 ? "text-rose-500 font-extrabold" : "text-[#5A5A40]"}>
+                  {user.points} P {user.points < 20 && "(부족함)"}
                 </span>
               </div>
             </div>

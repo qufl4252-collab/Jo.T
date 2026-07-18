@@ -2,17 +2,21 @@ import { useState, useEffect } from "react";
 import LoginPage from "./pages/LoginPage";
 import HomePage from "./pages/HomePage";
 import BingoPage from "./pages/BingoPage";
+import GamesPage from "./pages/GamesPage";
 import RoulettePage from "./pages/RoulettePage";
 import ShopPage from "./pages/ShopPage";
 import DecoratePage from "./pages/DecoratePage";
 import AdminPage from "./pages/AdminPage";
+import SuggestionPage from "./pages/SuggestionPage";
+import PlazaPage from "./pages/PlazaPage";
+import GachaPage from "./pages/GachaPage";
 import Layout from "./components/Layout";
 import { Student } from "./types/database";
 import { getSessionUser, setSessionUser } from "./lib/auth";
 
 export default function App() {
   const [user, setUser] = useState<Student | null>(null);
-  const [currentPage, setCurrentPage] = useState<"login" | "home" | "bingo" | "roulette" | "admin" | "shop" | "decorate">("login");
+  const [currentPage, setCurrentPage] = useState<"login" | "home" | "bingo" | "bingo_4x4" | "games" | "roulette" | "admin" | "shop" | "decorate" | "plaza" | "suggestion" | "gacha">("login");
   const [dailyBonusEarned, setDailyBonusEarned] = useState(false);
 
   const handleRefreshUser = (updatedUser: Student) => {
@@ -117,10 +121,13 @@ export default function App() {
           onToggleAdmin={handleToggleAdminRole}
           title={
             currentPage === "home" ? "물방울 학급 광장" :
+            currentPage === "games" ? "신나는 물방울 오락실" :
             currentPage === "bingo" ? "5x5 물방울 빙고게임 대강당" :
+            currentPage === "bingo_4x4" ? "4x4 스피드 빙고게임 대강당" :
             currentPage === "roulette" ? "행운의 포인트 룰렛방" :
             currentPage === "shop" ? "포근포근 물방울 상점" :
-            currentPage === "decorate" ? "내 물방울 꾸미기" : "선생님의 모임 통제 교탁"
+            currentPage === "decorate" ? "내 물방울 꾸미기" :
+            currentPage === "plaza" ? "소통 소근소근 하늘방울 광장" : "선생님의 모임 통제 교탁"
           }
         >
           {currentPage === "home" && (
@@ -132,11 +139,20 @@ export default function App() {
             />
           )}
 
-          {currentPage === "bingo" && (
+          {currentPage === "games" && (
+            <GamesPage 
+              user={user!} 
+              onNavigate={setCurrentPage}
+              onRefreshPoints={handleRefreshPointsOffset}
+            />
+          )}
+
+          {(currentPage === "bingo" || currentPage === "bingo_4x4") && (
             <BingoPage 
               user={user!} 
               onNavigate={setCurrentPage}
               onRefreshPoints={handleRefreshPointsOffset}
+              gameType={currentPage === "bingo_4x4" ? "bingo_4x4" : "bingo_5x5"}
             />
           )}
 
@@ -161,6 +177,28 @@ export default function App() {
               user={user!} 
               onNavigate={setCurrentPage}
               onRefreshUser={handleRefreshUser}
+            />
+          )}
+
+          {currentPage === "plaza" && (
+            <PlazaPage 
+              user={user!} 
+              onNavigate={setCurrentPage}
+            />
+          )}
+
+          {currentPage === "gacha" && (
+            <GachaPage 
+              user={user!} 
+              onNavigate={setCurrentPage}
+              onRefreshPoints={handleRefreshPointsOffset}
+            />
+          )}
+
+          {currentPage === "suggestion" && (
+            <SuggestionPage 
+              user={user!} 
+              onNavigate={setCurrentPage}
             />
           )}
 

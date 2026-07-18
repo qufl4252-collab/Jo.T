@@ -8,6 +8,7 @@ interface BingoBoardProps {
   onChangeWord?: (index: number, word: string) => void;
   editable?: boolean;
   recentWord?: string;
+  gridSize?: number; // 4 or 5
 }
 
 export const SEED_CLASSROOM_WORDS = [
@@ -21,12 +22,17 @@ export const SEED_CLASSROOM_WORDS = [
 export default function BingoBoard({
   id,
   words,
-  marked = Array(25).fill(false),
+  marked,
   onChangeWord,
   editable = false,
-  recentWord = ""
+  recentWord = "",
+  gridSize = 5
 }: BingoBoardProps) {
   const [errorLocal, setErrorLocal] = useState<string | null>(null);
+  
+  const size = gridSize === 4 ? 4 : 5;
+  const totalCells = size * size;
+  const boardMarked = marked || Array(totalCells).fill(false);
 
   const handleWordChangeLocal = (index: number, value: string) => {
     if (value.length > 12) {
@@ -42,8 +48,8 @@ export default function BingoBoard({
   const fillRandom = () => {
     if (!onChangeWord) return;
     const shuffled = [...SEED_CLASSROOM_WORDS].sort(() => Math.random() - 0.5);
-    for (let i = 0; i < 25; i++) {
-      onChangeWord(i, shuffled[i]);
+    for (let i = 0; i < totalCells; i++) {
+      onChangeWord(i, shuffled[i % shuffled.length]);
     }
     setErrorLocal(null);
   };
@@ -67,10 +73,10 @@ export default function BingoBoard({
         </div>
       )}
 
-      <div className="grid grid-cols-5 gap-1.5 md:gap-2.5 bg-[#F5F5F0] p-2.5 rounded-[32px] border border-[#E8E6D9]">
-        {Array(25).fill(null).map((_, i) => {
+      <div className={`grid ${size === 4 ? "grid-cols-4" : "grid-cols-5"} gap-1.5 md:gap-2.5 bg-[#F5F5F0] p-2.5 rounded-[32px] border border-[#E8E6D9]`}>
+        {Array(totalCells).fill(null).map((_, i) => {
           const word = words[i] || "";
-          const isMarked = marked[i];
+          const isMarked = boardMarked[i];
           const isRecent = word.trim() !== "" && recentWord.trim() !== "" && word.trim().toLowerCase() === recentWord.trim().toLowerCase();
 
           return (

@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import Button from "../components/Button";
 import Card from "../components/Card";
 import CharacterBubble from "../components/CharacterBubble";
@@ -10,6 +10,30 @@ interface LoginPageProps {
 }
 
 export default function LoginPage({ id, onLoginSuccess }: LoginPageProps) {
+  const [liveDateText, setLiveDateText] = useState<string>("");
+
+  useEffect(() => {
+    const KstDateString = () => {
+      const d = new Date();
+      const formatter = new Intl.DateTimeFormat("ko-KR", {
+        timeZone: "Asia/Seoul",
+        year: "numeric",
+        month: "2-digit",
+        day: "2-digit",
+      });
+      const parts = formatter.formatToParts(d);
+      const val = (t: string) => parts.find(p => p.type === t)?.value || "";
+      return `${val("year")}-${val("month")}-${val("day")} 맑음 ☀️`;
+    };
+    
+    setLiveDateText(KstDateString());
+    const interval = setInterval(() => {
+      setLiveDateText(KstDateString());
+    }, 60000); // refresh every minute
+
+    return () => clearInterval(interval);
+  }, []);
+
   const [isRegister, setIsRegister] = useState(false);
   const [nickname, setNickname] = useState("");
   const [pin, setPin] = useState("");
@@ -58,9 +82,9 @@ export default function LoginPage({ id, onLoginSuccess }: LoginPageProps) {
     <div id={id || "login_page_container"} className="flex-1 flex flex-col items-center justify-center py-10 px-4">
       
       {/* Decorative Classroom Board */}
-      <div className="w-full max-w-lg blackboard p-8 mb-6 relative">
-        <div className="absolute top-2 right-4 text-slate-300 text-xs">
-          2026-06-11 맑음 ☀️
+      <div className="blackboard p-8 mb-6 relative w-full max-w-lg">
+        <div className="absolute top-2 right-4 text-slate-300 text-xs font-mono font-bold">
+          {liveDateText || "2026-06-12 맑음 ☀️"}
         </div>
         <h2 className="text-3xl font-bold text-center text-amber-200 mt-2 mb-2 select-none tracking-wide">
           💧 물방울 교실 입장
@@ -166,12 +190,11 @@ export default function LoginPage({ id, onLoginSuccess }: LoginPageProps) {
 
         </form>
 
-        {/* Cheat Code Helper Line for evaluators */}
+        {/* Encouraging message for students */}
         <div className="mt-6 pt-4 border-t border-slate-100 text-center">
-          <div className="inline-block bg-slate-50 border border-slate-100 px-3.5 py-2 rounded-xl text-left">
-            <span className="text-[10px] font-bold text-slate-500 block">💡 평가용 핵심 팁 (교사 계정):</span>
-            <span className="text-[11px] text-slate-600 leading-snug block">
-              닉네임 앞에 <span className="text-rose-600 font-bold">admin_</span>을 붙여 가입(예: <code className="bg-rose-50 px-1 py-0.5 border border-rose-100 text-rose-700 font-bold rounded-sm">admin_선생님</code>)하면 즉시 <strong>선생님(관리자) 권한</strong>으로 자동 개설됩니다! 
+          <div className="inline-block bg-amber-50/50 border border-amber-100 px-4 py-2.5 rounded-xl text-center w-full">
+            <span className="text-sm font-semibold text-[#5A5A40] leading-relaxed block">
+              🎒 성실히 출석하고, 게임을 참여해서<br />기프티콘을 얻어봐요.
             </span>
           </div>
         </div>
