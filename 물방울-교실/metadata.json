@@ -1,0 +1,6 @@
+{
+  "name": "물방울 교실",
+  "description": "학생들과 소통하며 포인트를 모으고 빙고게임과 포인트룰렛을 즐기는 파스텔톤 교실 웹앱",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
